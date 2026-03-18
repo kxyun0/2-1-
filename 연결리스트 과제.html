@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>✨ Pretty Snake Game</title>
+<style>
+    body {
+        background: linear-gradient(135deg, #1e1e2f, #2c2c54);
+        color: white;
+        text-align: center;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    h1 {
+        margin-top: 10px;
+    }
+
+    #game {
+        background: #0f172a;
+        border: 4px solid #38bdf8;
+        border-radius: 12px;
+        box-shadow: 0 0 20px rgba(56,189,248,0.5);
+        display: block;
+        margin: 20px auto;
+    }
+
+    #score {
+        font-size: 20px;
+        margin-top: 10px;
+    }
+
+    .info {
+        opacity: 0.7;
+        font-size: 14px;
+    }
+</style>
+</head>
+<body>
+
+<h1>🐍 Snake Game</h1>
+<div id="score">Score: 0</div>
+<div class="info">방향키로 이동하세요</div>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<script>
+// ===== 연결 리스트 =====
+class Node {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.next = null;
+    }
+}
+
+class Snake {
+    constructor() {
+        this.head = new Node(10, 10);
+        this.tail = this.head;
+    }
+
+    move(dx, dy, grow=false) {
+        const newHead = new Node(this.head.x + dx, this.head.y + dy);
+        newHead.next = this.head;
+        this.head = newHead;
+
+        if (!grow) {
+            let current = this.head;
+            while (current.next !== this.tail) {
+                current = current.next;
+            }
+            current.next = null;
+            this.tail = current;
+        }
+    }
+
+    getPositions() {
+        let arr = [];
+        let cur = this.head;
+        while (cur) {
+            arr.push([cur.x, cur.y]);
+            cur = cur.next;
+        }
+        return arr;
+    }
+}
+
+// ===== 게임 설정 =====
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const grid = 20;
+const count = canvas.width / grid;
+
+let snake = new Snake();
+let dx = 1, dy = 0;
+let score = 0;
+
+let food = randomFood();
+
+function randomFood() {
+    return [
+        Math.floor(Math.random() * count),
+        Math.floor(Math.random() * count)
+    ];
+}
+
+// ===== 입력 =====
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowUp" && dy === 0) { dx = 0; dy = -1; }
+    if (e.key === "ArrowDown" && dy === 0) { dx = 0; dy = 1; }
+    if (e.key === "ArrowLeft" && dx === 0) { dx = -1; dy = 0; }
+    if (e.key === "ArrowRight" && dx === 0) { dx = 1; dy = 0; }
+});
+
+// ===== 게임 루프 =====
+function gameLoop() {
+    const newX = snake.head.x + dx;
+    const newY = snake.head.y + dy;
+
+    // 충돌 체크
+    if (
+        newX < 0 || newX >= count ||
+        newY < 0 || newY >= count ||
+        snake.getPositions().some(([x,y]) => x===newX && y===newY)
+    ) {
+        alert("게임 오버! 점수: " + score);
+        location.reload();
+        return;
+    }
+
+    if (newX === food[0] && newY === food[1]) {
+        snake.move(dx, dy, true);
+        food = randomFood();
+        score++;
+        document.getElementById("score").innerText = "Score: " + score;
+    } else {
+        snake.move(dx, dy);
+    }
+
+    draw();
+}
+
+// ===== 그리기 =====
+function draw() {
+    // 배경
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // 격자 (살짝 보이게)
+    ctx.strokeStyle = "#1e293b";
+    for (let i = 0; i < count; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i*grid, 0);
+        ctx.lineTo(i*grid, canvas.height);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i*grid);
+        ctx.lineTo(canvas.width, i*grid);
+        ctx.stroke();
+    }
+
+    // 음식 (Glow 효과)
+    ctx.fillStyle = "red";
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "red";
+    ctx.fillRect(food[0]*grid, food[1]*grid, grid, grid);
+    ctx.shadowBlur = 0;
+
+    // 뱀
+    let positions = snake.getPositions();
+    positions.forEach(([x, y], i) => {
+        if (i === 0) {
+            ctx.fillStyle = "#22c55e"; // 머리
+        } else {
+            ctx.fillStyle = "#4ade80"; // 몸
+        }
+
+        ctx.fillRect(x*grid, y*grid, grid-2, grid-2);
+    });
+}
+
+setInterval(gameLoop, 120);
+</script>
+
+</body>
+</html>

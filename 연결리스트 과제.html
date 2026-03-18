@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>✨ Pretty Snake Game</title>
+<title>✨ Snake Game</title>
 <style>
     body {
         background: linear-gradient(135deg, #1e1e2f, #2c2c54);
@@ -26,12 +26,22 @@
 
     #score {
         font-size: 20px;
-        margin-top: 10px;
     }
 
-    .info {
-        opacity: 0.7;
-        font-size: 14px;
+    #restartBtn {
+        margin-top: 10px;
+        padding: 10px 20px;
+        font-size: 16px;
+        border: none;
+        border-radius: 8px;
+        background: #22c55e;
+        color: white;
+        cursor: pointer;
+        display: none;
+    }
+
+    #restartBtn:hover {
+        background: #16a34a;
     }
 </style>
 </head>
@@ -39,7 +49,7 @@
 
 <h1>🐍 Snake Game</h1>
 <div id="score">Score: 0</div>
-<div class="info">방향키로 이동하세요</div>
+<button id="restartBtn">🔄 다시하기</button>
 
 <canvas id="game" width="400" height="400"></canvas>
 
@@ -92,11 +102,23 @@ const ctx = canvas.getContext("2d");
 const grid = 20;
 const count = canvas.width / grid;
 
-let snake = new Snake();
-let dx = 1, dy = 0;
-let score = 0;
+let snake;
+let dx, dy;
+let score;
+let food;
+let gameOver;
 
-let food = randomFood();
+// 초기화 함수 (핵심!)
+function initGame() {
+    snake = new Snake();
+    dx = 1; dy = 0;
+    score = 0;
+    gameOver = false;
+    food = randomFood();
+
+    document.getElementById("score").innerText = "Score: 0";
+    document.getElementById("restartBtn").style.display = "none";
+}
 
 function randomFood() {
     return [
@@ -113,8 +135,15 @@ document.addEventListener("keydown", e => {
     if (e.key === "ArrowRight" && dx === 0) { dx = 1; dy = 0; }
 });
 
+// ===== 다시하기 버튼 =====
+document.getElementById("restartBtn").addEventListener("click", () => {
+    initGame();
+});
+
 // ===== 게임 루프 =====
 function gameLoop() {
+    if (gameOver) return;
+
     const newX = snake.head.x + dx;
     const newY = snake.head.y + dy;
 
@@ -124,8 +153,8 @@ function gameLoop() {
         newY < 0 || newY >= count ||
         snake.getPositions().some(([x,y]) => x===newX && y===newY)
     ) {
-        alert("게임 오버! 점수: " + score);
-        location.reload();
+        gameOver = true;
+        document.getElementById("restartBtn").style.display = "block";
         return;
     }
 
@@ -143,11 +172,10 @@ function gameLoop() {
 
 // ===== 그리기 =====
 function draw() {
-    // 배경
     ctx.fillStyle = "#0f172a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // 격자 (살짝 보이게)
+    // 격자
     ctx.strokeStyle = "#1e293b";
     for (let i = 0; i < count; i++) {
         ctx.beginPath();
@@ -161,7 +189,7 @@ function draw() {
         ctx.stroke();
     }
 
-    // 음식 (Glow 효과)
+    // 음식
     ctx.fillStyle = "red";
     ctx.shadowBlur = 15;
     ctx.shadowColor = "red";
@@ -171,16 +199,13 @@ function draw() {
     // 뱀
     let positions = snake.getPositions();
     positions.forEach(([x, y], i) => {
-        if (i === 0) {
-            ctx.fillStyle = "#22c55e"; // 머리
-        } else {
-            ctx.fillStyle = "#4ade80"; // 몸
-        }
-
+        ctx.fillStyle = i === 0 ? "#22c55e" : "#4ade80";
         ctx.fillRect(x*grid, y*grid, grid-2, grid-2);
     });
 }
 
+// 시작!
+initGame();
 setInterval(gameLoop, 120);
 </script>
 
